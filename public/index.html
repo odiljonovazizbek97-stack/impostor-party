@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#080914" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="description" content="IMPOSTOR PARTY — a real-time online social deduction game. Find the impostor or hide in plain sight." />
+    <title>IMPOSTOR PARTY — Online Social Deduction</title>
+    <link rel="stylesheet" href="/css/style.css" />
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="/js/app.js"></script>
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true">
+      <span class="orb orb-one"></span>
+      <span class="orb orb-two"></span>
+      <span class="orb orb-three"></span>
+      <span class="grid"></span>
+    </div>
+
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark">IP</span>
+          <span class="brand-text">IMPOSTOR <b>PARTY</b></span>
+        </div>
+        <div class="topbar-right">
+          <div id="roomChip" class="room-chip hidden">
+            <span class="conn-dot" id="connDot"></span>
+            <span class="room-chip-label">ROOM</span>
+            <b id="chipCode">------</b>
+            <button id="copyChip" class="chip-copy" title="Copy room code" aria-label="Copy room code">⧉</button>
+          </div>
+          <button id="soundBtn" class="icon-btn" type="button" aria-label="Toggle sound">
+            <span id="soundIcon">🔊</span><span id="soundLabel" class="sound-label">SOUND ON</span>
+          </button>
+        </div>
+      </header>
+
+      <main>
+        <!-- ======================= MAIN MENU ======================= -->
+        <section id="screen-menu" class="screen active">
+          <div class="menu-wrap">
+            <div class="hero">
+              <div class="eyebrow"><span class="eyebrow-dot"></span> ONLINE SOCIAL DEDUCTION</div>
+              <h1 class="logo">IMPOSTOR <span>PARTY</span></h1>
+              <p class="hero-text">One secret word. One hidden liar.<br />Talk, trick, vote — survive the party.</p>
+              <div class="hero-tags">
+                <span>3–10 PLAYERS</span><span>PRIVATE ROLES</span><span>REAL-TIME MULTIPLAYER</span>
+              </div>
+            </div>
+
+            <div class="menu-card glass">
+              <label class="field-label" for="nameInput">YOUR NAME</label>
+              <input id="nameInput" class="input" type="text" maxlength="18" placeholder="e.g. Alex" autocomplete="nickname" spellcheck="false" />
+              <div class="avatar-section">
+                <div class="field-label">CHOOSE YOUR AVATAR</div>
+                <div id="avatarPicker" class="avatar-grid"></div>
+              </div>
+              <button id="createBtn" class="btn primary wide big" type="button">CREATE ROOM <span class="btn-arrow">→</span></button>
+              <div class="divider"><span>OR JOIN A FRIEND</span></div>
+              <div class="join-row">
+                <input id="codeInput" class="input code-input" type="text" maxlength="6" placeholder="ROOM CODE" autocomplete="off" spellcheck="false" />
+                <button id="joinBtn" class="btn secondary" type="button">JOIN</button>
+              </div>
+              <p class="hint">Play from different phones or computers — just share the room code.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================= LOBBY ======================= -->
+        <section id="screen-lobby" class="screen">
+          <div class="lobby-wrap">
+            <div class="lobby-head">
+              <div>
+                <div class="eyebrow"><span class="eyebrow-dot"></span> WAITING ROOM</div>
+                <h2 class="headline">Invite your friends</h2>
+                <p class="subline">Share this code. The game starts when the host is ready.</p>
+              </div>
+              <div class="room-code-card glass">
+                <span>ROOM CODE</span>
+                <strong id="lobbyCode">------</strong>
+                <button id="copyCodeBtn" class="btn tiny secondary" type="button">COPY CODE</button>
+              </div>
+            </div>
+
+            <div class="lobby-body">
+              <div class="lobby-main">
+                <div class="panel-head"><span>PLAYERS IN THE ROOM</span><span id="lobbyCount">0 / 10</span></div>
+                <div id="lobbyPlayers" class="player-grid"></div>
+              </div>
+              <aside class="lobby-side glass">
+                <div class="side-title">HOW TO PLAY</div>
+                <ol class="rules">
+                  <li>Everyone gets a <b>secret role</b> — privately.</li>
+                  <li>Crew knows the word. Impostors don't.</li>
+                  <li>Chat, drop hints, and spot the liar.</li>
+                  <li>Vote someone out. Crew wins by finding all impostors.</li>
+                </ol>
+                <div id="lobbyStatus" class="status-pill">Waiting for players…</div>
+                <button id="startBtn" class="btn primary wide big hidden" type="button">START GAME <span class="btn-arrow">→</span></button>
+                <button id="leaveLobbyBtn" class="btn ghost wide" type="button">LEAVE ROOM</button>
+              </aside>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================= GAME ======================= -->
+        <section id="screen-game" class="screen">
+          <div class="game-wrap">
+            <aside id="playersPanel" class="players-panel glass">
+              <div class="panel-head"><span>PLAYERS</span><span id="playerCount"></span></div>
+              <div id="gamePlayers" class="player-list"></div>
+            </aside>
+
+            <section class="stage">
+              <div id="phaseBanner" class="phase-banner"></div>
+              <div id="stageContent" class="stage-content"></div>
+            </section>
+
+            <aside id="chatPanel" class="chat-panel glass">
+              <div class="panel-head"><span>PARTY CHAT</span><span class="live-dot">● LIVE</span></div>
+              <div id="chatLog" class="chat-log"></div>
+              <form id="chatForm" class="chat-form">
+                <input id="chatInput" class="input" type="text" maxlength="240" placeholder="Say something…" autocomplete="off" />
+                <button class="btn tiny secondary" type="submit">SEND</button>
+              </form>
+            </aside>
+          </div>
+
+          <div class="mobile-actions">
+            <button id="playersToggle" class="btn tiny secondary" type="button">PLAYERS</button>
+            <button id="roleButton" class="btn tiny secondary" type="button">MY ROLE</button>
+            <button id="chatToggle" class="btn tiny secondary" type="button">CHAT</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ======================= ROLE REVEAL ======================= -->
+    <div id="revealOverlay" class="overlay" hidden>
+      <div class="overlay-backdrop"></div>
+      <div class="reveal-wrap">
+        <div class="eyebrow">PRIVATE TO YOU</div>
+        <h2 class="overlay-title">Your secret role</h2>
+        <p class="overlay-sub">No one else can see this. Keep your guard up.</p>
+        <div class="flip-scene">
+          <div id="flipCard" class="flip-card">
+            <div class="flip-face flip-back">
+              <div class="sigil">?</div>
+              <div class="flip-back-text">TAP TO REVEAL</div>
+              <div class="flip-back-sub">Do not let anyone peek</div>
+            </div>
+            <div class="flip-face flip-front" id="flipFront">
+              <div id="revealIcon" class="reveal-icon">✓</div>
+              <div id="revealRole" class="reveal-role">CREW</div>
+              <div id="revealWordBox" class="word-box">
+                <span>YOUR SECRET WORD</span>
+                <strong id="revealWord">—</strong>
+              </div>
+              <p id="revealHint" class="reveal-hint">Blend in without saying the word directly.</p>
+            </div>
+          </div>
+        </div>
+        <button id="flipBtn" class="btn primary big" type="button">REVEAL MY ROLE</button>
+        <button id="enterGameBtn" class="btn primary big hidden" type="button">ENTER THE PARTY <span class="btn-arrow">→</span></button>
+      </div>
+    </div>
+
+    <!-- ======================= VOTE / ELIMINATION RESULT ======================= -->
+    <div id="resultOverlay" class="overlay" hidden>
+      <div class="overlay-backdrop"></div>
+      <div class="result-card glass" id="resultCard">
+        <div id="resultTag" class="eyebrow">VOTE RESULT</div>
+        <h2 id="resultTitle" class="overlay-title">No elimination</h2>
+        <div id="resultAvatar" class="result-avatar"></div>
+        <p id="resultText" class="overlay-sub"></p>
+        <div id="resultDetails" class="result-details"></div>
+        <button id="resultClose" class="btn primary wide" type="button">CONTINUE</button>
+      </div>
+    </div>
+
+    <!-- ======================= VICTORY ======================= -->
+    <div id="victoryOverlay" class="overlay" hidden>
+      <div class="overlay-backdrop"></div>
+      <div id="victoryCard" class="victory-card">
+        <div class="confetti" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div id="victoryIcon" class="victory-icon">★</div>
+        <div id="victoryEyebrow" class="eyebrow">ROUND OVER</div>
+        <h2 id="victoryTitle" class="victory-title">CREW WINS</h2>
+        <p id="victoryText" class="overlay-sub"></p>
+        <div id="victoryRoles" class="victory-roles"></div>
+        <button id="playAgainBtn" class="btn primary big hidden" type="button">PLAY AGAIN <span class="btn-arrow">→</span></button>
+        <button id="victoryCloseBtn" class="btn ghost" type="button">VIEW FINAL BOARD</button>
+      </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="ghostLayer" class="ghost-layer" aria-hidden="true"></div>
+  </body>
+</html>
